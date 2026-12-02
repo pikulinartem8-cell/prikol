@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Игра про Евротранс</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+  /* Layout: one narrow column, dark trading-screen look, sharp corners. Three stages shown in turn: buy, wait, loss. */
+  :root {
+    --bg: #0F1115;
+    --panel: #171A21;
+    --line: #2A2F3A;
+    --fg: #F2EFE6;
+    --mut: #A4AAB6;
+    --lime: #C6F432;
+    --pink: #FF5C9E;
+    --display: 'Oswald', Impact, 'Arial Narrow', sans-serif;
+    --text: 'Rubik', Arial, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--text);
+    font-size: 18px;
+    line-height: 1.45;
+    padding-block: 40px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+  .eyebrow { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: 0.22em; color: var(--lime); }
+  h1 { margin: 8px 0 0; font-family: var(--display); font-weight: 700; font-size: clamp(44px, 11vw, 88px); line-height: 1; text-wrap: balance; }
+  .lead { margin: 16px 0 0; font-size: 20px; color: var(--mut); max-width: 34em; }
+  .lead b { color: var(--fg); font-weight: 500; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+  label.cap, .cap { font-size: 13px; letter-spacing: 0.16em; font-weight: 500; color: var(--mut); }
+  .qtyrow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  #qty {
+    width: 100%; max-width: 340px; background: transparent; color: var(--fg);
+    border: 0; border-bottom: 3px solid var(--lime); border-radius: 0;
+    font-family: var(--display); font-weight: 700; font-size: 64px; line-height: 1.1; padding: 0 0 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  #qty:focus-visible, #range:focus-visible, button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+  .unit { font-family: var(--display); font-size: 32px; color: var(--mut); }
+  #range { width: 100%; accent-color: var(--lime); height: 28px; }
+  .scale { display: flex; justify-content: space-between; font-size: 14px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .cost { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+  .cost b { font-family: var(--display); font-size: 40px; font-variant-numeric: tabular-nums; }
+
+  button {
+    appearance: none; border: 0; border-radius: 0; cursor: pointer;
+    background: var(--lime); color: var(--bg);
+    font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: 0.04em;
+    padding: 18px 28px; text-align: center;
+  }
+  button:hover { background: var(--fg); }
+  button:disabled { background: var(--line); color: var(--mut); cursor: default; }
+  button.ghost { background: transparent; color: var(--lime); border: 2px solid var(--lime); }
+  button.ghost:hover { background: var(--lime); color: var(--bg); }
+
+  .ticker { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .price { font-family: var(--display); font-weight: 700; font-size: 72px; line-height: 1; color: var(--pink); font-variant-numeric: tabular-nums; }
+  .when { font-size: 18px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .chartbox { overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 320px; }
+  svg text { font-family: var(--text); font-size: 13px; fill: var(--mut); }
+
+  .loss { gap: 14px; }
+  .sum { margin: 0; font-size: 20px; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .sum b { color: var(--fg); font-weight: 500; }
+  .big { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(34px, 8vw, 64px); line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .big em { font-style: normal; color: var(--pink); }
+  .pct { margin: 0; font-size: 22px; }
+  .pct b { color: var(--pink); font-weight: 700; }
+  .mood { margin: 0; color: var(--mut); }
+  .actions { margin-top: 8px; }
+  @media (max-width: 480px) { .panel { padding: 20px; } #qty { font-size: 52px; } .price { font-size: 56px; } }
+  @media (prefers-reduced-motion: no-preference) { .reveal { animation: up 450ms ease-out both; } }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+</style>
+
+<main class="wrap">
+  <header>
+    <p class="eyebrow">СПЕКУЛЯЦИЯ · ИГРА</p>
+    <h1>АКЦИИ «ЕВРОТРАНС»</h1>
+    <p class="lead">Сегодня акция стоит <b>125 ₽</b>. Вы уверены, что она подорожает. Сколько купите?</p>
+  </header>
+
+  <section class="panel" id="buy" aria-labelledby="qtyl">
+    <label class="cap" id="qtyl" for="qty">СКОЛЬКО АКЦИЙ</label>
+    <div class="qtyrow">
+      <input id="qty" type="number" inputmode="numeric" min="1" max="20000" step="1" value="5000">
+      <span class="unit">шт.</span>
+    </div>
+    <input id="range" type="range" min="1" max="20000" step="1" value="5000" aria-label="Количество акций, ползунок">
+    <div class="scale"><span>1</span><span>20 000</span></div>
+    <div class="cost"><span class="cap">ВЛОЖИТЕ</span><b id="cost">625 000 ₽</b></div>
+    <button id="go" type="button">КУПИТЬ И ЖДАТЬ 3 ГОДА</button>
+  </section>
+
+  <section class="panel" id="wait" hidden aria-live="polite">
+    <div class="ticker">
+      <div class="price" id="price">125 ₽</div>
+      <div class="when" id="when">Сегодня</div>
+    </div>
+    <div class="chartbox">
+      <svg viewBox="0 0 640 260" role="img" aria-label="График цены акции: падение со 125 до 5 рублей за три года">
+        <rect x="0" y="0" width="640" height="260" fill="#171A21"/>
+        <g stroke="#2A2F3A" stroke-width="1">
+          <line x1="48" y1="20" x2="628" y2="20"/>
+          <line x1="48" y1="80" x2="628" y2="80"/>
+          <line x1="48" y1="140" x2="628" y2="140"/>
+          <line x1="48" y1="200" x2="628" y2="200"/>
+        </g>
+        <text x="4" y="24">125 ₽</text>
+        <text x="4" y="144">65 ₽</text>
+        <text x="4" y="204">5 ₽</text>
+        <text x="48" y="248">сегодня</text>
+        <text x="300" y="248">1,5 года</text>
+        <text x="570" y="248">3 года</text>
+        <polyline id="line" points="" fill="none" stroke="#FF5C9E" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle id="dot" cx="48" cy="20" r="6" fill="#C6F432"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="panel loss" id="result" hidden aria-live="polite">
+    <span class="cap">ИТОГ</span>
+    <p class="sum">Купили: <b id="r-buy"></b></p>
+    <p class="sum">Теперь стоит: <b id="r-now"></b></p>
+    <p class="big">ПОТЕРЯЛИ <em id="r-loss"></em></p>
+    <p class="pct"><b>96%</b> вложенного потеряно 🤯🤯🤯🤯🤯</p>
+    <p class="mood" id="mood"></p>
+    <div class="actions"><button class="ghost" id="again" type="button">СЫГРАТЬ ЕЩЁ РАЗ</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var START = 125, END = 5, MAX = 20000, MS = 3600;
+  var nf = new Intl.NumberFormat('ru-RU');
+  var $ = function (id) { return document.getElementById(id); };
+  var qty = $('qty'), range = $('range'), cost = $('cost'), go = $('go');
+  var buy = $('buy'), wait = $('wait'), result = $('result');
+  var line = $('line'), dot = $('dot'), price = $('price'), when = $('when');
+  var timer = null;
+
+  function money(v) { return nf.format(v).replace(/ /g, ' ') + ' ₽'; }
+  function clamp(v) { v = Math.round(Number(v)); if (!isFinite(v) || v < 1) v = 1; return v > MAX ? MAX : v; }
+  function sync(v) {
+    var n = clamp(v);
+    range.value = n;
+    cost.textContent = money(n * START);
+    return n;
+  }
+  qty.addEventListener('input', function () { if (qty.value !== '') sync(qty.value); });
+  qty.addEventListener('blur', function () { qty.value = sync(qty.value); });
+  range.addEventListener('input', function () { qty.value = range.value; sync(range.value); });
+
+  // price curve: falls from 125 to 5 with bumps, always ends at exactly 5
+  function priceAt(t) {
+    var base = START - (START - END) * (1 - Math.pow(1 - t, 1.6));
+    var wobble = Math.sin(t * 26) * 5 * (1 - t) + Math.sin(t * 9 + 1) * 4 * (1 - t);
+    var p = base + wobble;
+    if (t >= 1) p = END;
+    return Math.max(END, Math.min(START, p));
+  }
+  function xy(t) {
+    return [48 + t * 580, 20 + (START - priceAt(t)) / (START - END) * 180];
+  }
+  function draw(t) {
+    var pts = [], steps = Math.max(2, Math.round(t * 120));
+    for (var i = 0; i <= steps; i++) {
+      var p = xy(t * i / steps);
+      pts.push(p[0].toFixed(1) + ',' + p[1].toFixed(1));
+    }
+    line.setAttribute('points', pts.join(' '));
+    var e = xy(t);
+    dot.setAttribute('cx', e[0].toFixed(1));
+    dot.setAttribute('cy', e[1].toFixed(1));
+    price.textContent = Math.round(priceAt(t)) + ' ₽';
+    var yrs = t * 3;
+    when.textContent = t === 0 ? 'Сегодня' : (t >= 1 ? 'Через 3 года' : 'Прошло ' + yrs.toFixed(1).replace('.', ',') + ' года');
+  }
+
+  function showResult(n) {
+    var a = n * START, b = n * END, l = a - b;
+    $('r-buy').textContent = nf.format(n) + ' × 125 = ' + money(a);
+    $('r-now').textContent = nf.format(n) + ' × 5 = ' + money(b);
+    $('r-loss').textContent = nf.format(a) + ' − ' + nf.format(b) + ' = ' + money(l);
+    var mood = n < 1000 ? 'Осторожный спекулянт: убыток небольшой, зато нервы целы.'
+      : n < 10000 ? 'Смелая ставка. Арбитражёр на вашем месте спал бы спокойнее.'
+      : n < MAX ? 'Почти всё вложено в один рост. Рынок такое не прощает.'
+      : 'Вложено всё, что было. Это уже не спекуляция, а лотерея.';
+    $('mood').textContent = mood;
+    result.hidden = false;
+    result.classList.add('reveal');
+    result.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  go.addEventListener('click', function () {
+    var n = sync(qty.value);
+    qty.value = n;
+    go.disabled = true; qty.disabled = true; range.disabled = true;
+    wait.hidden = false; result.hidden = true;
+    draw(0);
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { draw(1); showResult(n); return; }
+    var t0 = null;
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / MS);
+      draw(t);
+      if (t < 1) { timer = requestAnimationFrame(frame); }
+      else { showResult(n); }
+    }
+    timer = requestAnimationFrame(frame);
+  });
+
+  $('again').addEventListener('click', function () {
+    if (timer) cancelAnimationFrame(timer);
+    result.hidden = true; wait.hidden = true;
+    go.disabled = false; qty.disabled = false; range.disabled = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    qty.focus({ preventScroll: true });
+  });
+
+  sync(qty.value);
+})();
+</script>
+
+</body></html>
